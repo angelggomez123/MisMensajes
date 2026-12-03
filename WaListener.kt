@@ -1,6 +1,10 @@
 package com.example.mensajes
 
 import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -33,5 +37,29 @@ class WaListener : NotificationListenerService() {
         val salida = JSONArray().put(nuevo)
         for (i in 0 until minOf(actuales.length(), 199)) salida.put(actuales.get(i))
         prefs.edit().putString("msgs", salida.toString()).apply()
+
+        avisar(de, tx)
+    }
+
+    // Aviso propio de la app: sonido, vibración y mensaje en pantalla
+    private fun avisar(de: String, tx: String) {
+        val nm = getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel("mensajes") == null) {
+            nm.createNotificationChannel(
+                NotificationChannel("mensajes", "Avisos de mensajes", NotificationManager.IMPORTANCE_HIGH)
+            )
+        }
+        val abrir = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+        )
+        val aviso = Notification.Builder(this, "mensajes")
+            .setSmallIcon(android.R.drawable.sym_action_chat)
+            .setContentTitle(de)
+            .setContentText(tx)
+            .setStyle(Notification.BigTextStyle().bigText(tx))
+            .setContentIntent(abrir)
+            .setAutoCancel(true)
+            .build()
+        nm.notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), aviso)
     }
 }
